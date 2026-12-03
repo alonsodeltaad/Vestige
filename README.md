@@ -10,7 +10,14 @@ It does not reinvent any tool — it coordinates the ones you already trust and
 removes the busywork of running each by hand and reading seven separate outputs.
 
 ```
-         (  the all-seeing winged eye renders here, in pink/purple, when you run it  )
+       ⢀⣀                                                           ⢀⣀
+        ⠉⠙⠲⢦⣄⣀                                            ⢀⣀⣤⠶⠚⠉⠁
+     ⣀⣀⣀      ⠉⠙⠒⠶⣤⣄⣉⠛⠿⢶⣦⣄⣀      ⣀⣠⣤⣤⣶⣶⣶⣦⣤⣤⣀⡀      ⢀⣀⣤⣶⠾⠟⢋⣁⣤⡴⠖⠚⠉⠁    ⢀⣀⣀⡀
+      ⠈⠉⠙⠓⠒⠲⠶⠤⣤⣤⣤⣈⣉⣛⡷⢶⣬⣝⣻⢿⣶⣤⠄ ⣠⣶⠟⠋⠉⢡⡴⠞⠛⠛⠶⣤⠉⠛⢷⣦⡀ ⢤⣴⣾⢿⣛⣭⣴⠶⣟⣋⣉⣠⣤⣤⡤⠴⠶⠒⠛⠉⠉⠉
+ ⣀⣀⣀⣀⣀⣀⣀⣀⣤⣤⣤⣤⣤⣤⣭⣽⣿⣿⣿⣿⣿⡇ ⣰⡟⠁  ⢠⡟ ⢀⣤⣄ ⠘⣧   ⠙⣷⡀ ⣿⣿⣿⣿⣿⣿⣭⣥⣤⣤⣤⣤⣄⣀⣀⣀⣀
+            ⢀⣀⣠⣤⣤⣶⠶⢶⣿⣿⣿⣿⠆ ⢻⣇   ⠸⣇ ⠘⠿⠟ ⢀⡿   ⢀⣿⠃ ⢾⣿⣿⣿⣿⣷⠶⢶⣦⣤⣤⣀⣀⣀
+  ⣀⡠⠤⠶⠒⠛⠋⠉⣀⣤⡴⠶⢟⣻⣽⣿⠟⠋    ⠻⣷⣄⡀ ⠹⢦⣄⣀⣤⠾  ⣀⣴⡿⠃    ⠈⠛⢿⣿⣽⣛⠷⠶⣤⣄⡈⠉⠛⠓⠲⠦⠤⠤⣀⣀⡀
+       (full pink/purple winged eye renders in your terminal when you run it)
 ```
 
 > ⚠️ **Use only on addresses, usernames and domains you own or are explicitly
