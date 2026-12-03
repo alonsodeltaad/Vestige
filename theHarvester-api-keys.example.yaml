@@ -1,0 +1,81 @@
+# theHarvester — API keys reference (annotated)
+#
+# Your REAL config already exists at:  ~/.theHarvester/api-keys.yaml
+# It lists every provider below with an empty "key:". You don't create it —
+# just open it and fill in the ones you have. This file is only a guide:
+#   [FREE] = free tier / free key   ·   [PAID] = paid   ·   leave blank to skip.
+#
+# Most useful for a footprint scan (email + domain), in priority order:
+#   1. github   [FREE]  same token as GITHUB_TOKEN — subdomains/people
+#   2. hunter   [FREE]  hunter.io — emails for a domain (great signal)
+#   3. shodan   [FREE]  shodan.io — hosts/IPs/exposed services
+#   4. virustotal [FREE] subdomain & domain relations
+#   5. intelx   [FREE]  intelx.io — leaks / pastes
+#
+# theHarvester never uses .env — only this YAML. Keep ~/.theHarvester private.
+
+apikeys:
+
+  github:            # [FREE] github.com/settings/tokens (read-only)
+    key:
+
+  hunter:            # [FREE tier] hunter.io/api-keys
+    key:
+
+  shodan:            # [FREE] account.shodan.io
+    key:
+
+  virustotal:        # [FREE tier] virustotal.com/gui/my-apikey
+    key:
+
+  intelx:            # [FREE tier] intelx.io
+    key:
+
+  securityTrails:    # [FREE tier] securitytrails.com — subdomains/DNS
+    key:
+
+  netlas:            # [FREE tier] netlas.io — assets
+    key:
+
+  fullhunt:          # [FREE tier] fullhunt.io — attack surface
+    key:
+
+  zoomeye:           # [FREE tier] zoomeye.org
+    key:
+
+  hackertarget:      # [FREE tier] hackertarget.com
+    key:
+
+  # --- Breach-oriented (mostly paid) ---
+  dehashed:          # [PAID] dehashed.com
+    key:
+  leaklookup:        # [PAID] leak-lookup.com
+    key:
+  hibpverified:      # [PAID] haveibeenpwned.com
+    key:
+
+  # --- Others theHarvester supports (fill only if you have them) ---
+  bevigil:
+    key:
+  brave:
+    key:
+  criminalip:
+    key:
+  censys:            # needs two values
+    token:
+    organization_id:
+  intelx_phonebook:
+    key:
+  onyphe:
+    key:
+  pentestTools:
+    key:
+  projectDiscovery:
+    key:
+  rocketreach:
+    key:
+  tomba:             # needs two values
+    key:
+    secret:
+  whoisxml:
+    key:
