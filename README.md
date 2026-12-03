@@ -1,5 +1,8 @@
 # VESTIGE
 
+<img width="3456" height="2096" alt="image" src="https://github.com/user-attachments/assets/9a7348d0-d734-412e-9899-2d9c3ce15763" />
+
+
 > Digital footprint reconnaissance — the all-seeing eye.
 
 VESTIGE is a thin, fast **orchestrator** for open-source OSINT tools. It runs
