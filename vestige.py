@@ -475,6 +475,12 @@ def status_color(status):
 def cmd_scan(args):
     outdir = Path(f"{RUN_PREFIX}{datetime.now():%Y%m%d_%H%M%S}")
     outdir.mkdir(parents=True, exist_ok=True)
+    # remember the targets so `report` can classify them later
+    (outdir / "targets.txt").write_text(
+        f"email: {args.email or ''}\n"
+        f"username: {args.username or ''}\n"
+        f"domain: {args.domain or ''}\n",
+        encoding="utf-8")
 
     tasks, missing = [], []
     for tool in TOOLS:
@@ -518,6 +524,189 @@ def cmd_scan(args):
     return outdir
 
 
+_EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+_COL = {"g": C.GREEN, "r": C.RED, "y": C.YELLOW, "c": C.CYAN, "d": C.DIM, "none": None}
+
+
+def _read_targets(folder):
+    out = {"email": None, "username": None, "domain": None}
+    meta = folder / "targets.txt"
+    if meta.is_file():
+        for line in meta.read_text(encoding="utf-8", errors="replace").splitlines():
+            k, _, v = line.partition(":")
+            k, v = k.strip().lower(), v.strip()
+            if k in out and v:
+                out[k] = v
+    return out
+
+
+def _infer_email(raws):
+    for tool in ("holehe", "mailaccess", "h8mail"):
+        m = _EMAIL_RE.search(raws.get(tool, ""))
+        if m:
+            return m.group(0)
+    return None
+
+
+def _norm(name):
+    """Canonical key so 'Office365' and 'office365.com' collapse to one account."""
+    s = re.sub(r"\.(com|org|net|io|co|me|ru|fr|ch|eu|tv|fm|so|to|us|uk|es)\b.*$", "",
+               name.strip().lower())
+    return re.sub(r"[^a-z0-9]", "", s)
+
+
+def _wrap(items, width=76, sep=", "):
+    lines, cur = [], ""
+    for it in items:
+        piece = (sep if cur else "") + it
+        if cur and len(cur) + len(piece) > width:
+            lines.append(cur)
+            cur = it
+        else:
+            cur += piece
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def consolidate(folder, raws):
+    """Merge all tools into one ordered, deduplicated set of findings (rows)."""
+    t = _read_targets(folder)
+    email = t["email"] or _infer_email(raws)
+    ma, ho, h8 = (raws.get("mailaccess", ""), raws.get("holehe", ""),
+                  raws.get("h8mail", ""))
+
+    # --- confirmed accounts (norm -> display; prefer the domain form) ---
+    confirmed = {}
+
+    def add_conf(display):
+        k = _norm(display)
+        if k and ("." in display or k not in confirmed):
+            confirmed.setdefault(k, display)
+            if "." in display:
+                confirmed[k] = display
+
+    for m in re.finditer(r"\[\+\]\s+([a-z0-9.-]+\.[a-z]{2,})", ho, re.I):
+        add_conf(m.group(1).lower())
+    for m in re.finditer(r"[✓✔]\s*([A-Za-z0-9 ._-]+?)\s+account found", ma):
+        add_conf(m.group(1).strip())
+
+    # --- possible / low-confidence accounts ---
+    possible = {}
+
+    def add_poss(display):
+        k = _norm(display)
+        if k and k not in confirmed and k not in possible:
+            possible[k] = display
+
+    for m in re.finditer(r"~\s+([A-Za-z0-9 ._-]+?)\s+email registration signal", ma):
+        add_poss(m.group(1).strip())
+    for m in re.finditer(r"~\s+([A-Za-z0-9 ._-]+?)\s{2,}(?:https?://)?[\w.-]+/\S+", ma):
+        add_poss(m.group(1).strip())
+
+    # username profiles from maigret/sherlock go straight to confirmed
+    for tool in ("maigret", "sherlock"):
+        for m in re.finditer(r"\[\+\]\s+([A-Za-z0-9 .()&_-]+?):\s*https?://",
+                             raws.get(tool, "")):
+            add_conf(m.group(1).strip())
+
+    # --- build the ordered rows ---
+    rows = []
+
+    identity = []
+    if email:
+        mx = re.search(r"MX:\s*(.+)", ma)
+        dom = email.split("@")[-1]
+        identity.append(("Email provider",
+                         dom + (f" ({mx.group(1).strip()})" if mx else "")))
+    g = re.search(r"google_account\s+(\S+)", ma)
+    if g:
+        identity.append(("Google account", g.group(1)))
+    if identity:
+        rows.append(("head", "IDENTITY"))
+        for label, val in identity:
+            rows.append(("kv", label, val, "c"))
+
+    rows.append(("head", f"CONFIRMED ACCOUNTS ({len(confirmed)})"))
+    if confirmed:
+        for ln in _wrap(sorted(confirmed.values(), key=str.lower)):
+            rows.append(("line", ln, "g"))
+    else:
+        rows.append(("line", "none detected", "d"))
+
+    if possible:
+        rows.append(("head", f"POSSIBLE / LOW CONFIDENCE ({len(possible)})"))
+        for ln in _wrap(sorted(possible.values(), key=str.lower)):
+            rows.append(("line", ln, "y"))
+
+    # --- exposure / breaches ---
+    rows.append(("head", "EXPOSURE"))
+    expo = re.search(r"Exposure:\s*(\d+)/100", ma)
+    risk = re.search(r"Risk:\s*(LOW|MEDIUM|HIGH)", ma) or \
+        re.search(r"Cred Risk:\s*\d+\s*(LOW|MEDIUM|HIGH)", ma)
+    br = re.search(r"Breaches:\s*(\d+)\s*\|\s*Pastes:\s*(\d+)\s*\|\s*Stealer:\s*(\d+)", ma)
+    h8s = re.search(r"\b(Not Compromised|Compromised)\b", h8)
+    risk_kind = {"LOW": "g", "MEDIUM": "y", "HIGH": "r"}.get(
+        risk.group(1) if risk else "", "none")
+    if expo:
+        label = f"{expo.group(1)}/100" + (f"  ({risk.group(1)})" if risk else "")
+        rows.append(("kv", "Exposure score", label, risk_kind))
+    if br:
+        b, p, s = br.groups()
+        kind = "r" if any(int(x) for x in (b, p, s)) else "g"
+        rows.append(("kv", "Breaches", f"{b}  ·  pastes {p}  ·  stealer logs {s}", kind))
+    if h8s:
+        rows.append(("kv", "h8mail", h8s.group(1),
+                     "g" if h8s.group(1) == "Not Compromised" else "r"))
+    if not (expo or br or h8s):
+        rows.append(("line", "no exposure data", "d"))
+
+    # --- domain target ---
+    if t["domain"]:
+        harv = raws.get("theHarvester", "")
+        emails = len(set(re.findall(r"[\w.+-]+@[\w-]+\.[\w.-]+", harv)))
+        hosts = len(set(re.findall(r"\b[a-z0-9-]+\.[a-z0-9.-]+\.[a-z]{2,}\b", harv, re.I)))
+        rows.append(("head", f"DOMAIN {t['domain']}"))
+        rows.append(("kv", "Emails found", str(emails), "g" if emails else "d"))
+        rows.append(("kv", "Hosts/subdomains", str(hosts), "g" if hosts else "d"))
+
+    # --- notes ---
+    skipped = re.search(r"(\d+)\s+modules skipped", ma)
+    if skipped:
+        rows.append(("head", "NOTES"))
+        rows.append(("line", f"{skipped.group(1)} modules skipped — add API keys "
+                     "(HIBP, Hunter, Shodan) for deeper coverage.", "d"))
+
+    return email, rows
+
+
+def _render_plain(rows):
+    out = []
+    for seg in rows:
+        if seg[0] == "head":
+            out += ["", seg[1], "-" * len(seg[1])]
+        elif seg[0] == "kv":
+            out.append(f"  {seg[1]:<17} {seg[2]}")
+        elif seg[0] == "line":
+            out.append("  " + seg[1])
+    return out
+
+
+def _render_term(email, rows):
+    print("\n" + c(C.BOLD + C.MAGENTA, f"VESTIGE  ·  {email or 'report'}"))
+    print(c(C.DIM, "green = confirmed · yellow = possible · red = risk"))
+    for seg in rows:
+        if seg[0] == "head":
+            print("\n" + c(C.BOLD, seg[1]))
+        elif seg[0] == "kv":
+            col = _COL.get(seg[3])
+            val = c(col, seg[2]) if col else seg[2]
+            print("  " + c(C.DIM, f"{seg[1]:<17}") + " " + val)
+        elif seg[0] == "line":
+            col = _COL.get(seg[2])
+            print("  " + (c(col, seg[1]) if col else seg[1]))
+
+
 def cmd_report(target):
     target = Path(target)
     if not target.is_dir():
@@ -529,50 +718,23 @@ def cmd_report(target):
         print(c(C.YELLOW, f"No .log files in {target}"))
         return None
 
-    cleaned = {}
-    highlights = []
-    for log in logs:
-        text = log.read_text(encoding="utf-8", errors="replace")
-        body = clean_text(text)
-        cleaned[log.stem] = body
-        highlights.extend(extract_highlights(log.stem, body))
+    raws = {log.stem: strip_ansi(log.read_text(encoding="utf-8", errors="replace"))
+            for log in logs}
+    email, rows = consolidate(target, raws)
 
     report_path = target / "report.txt"
-    width = 90
+    width = 74
     with report_path.open("w", encoding="utf-8") as rep:
         rep.write("=" * width + "\n")
-        rep.write(f"  VESTIGE REPORT — {target.name}\n")
+        rep.write(f"  VESTIGE REPORT  ·  {email or target.name}\n")
         rep.write(f"  Generated: {datetime.now():%Y-%m-%d %H:%M:%S}\n")
-        rep.write("=" * width + "\n\n")
-
-        rep.write("KEY FINDINGS" + "\n")
-        rep.write("-" * width + "\n")
-        if highlights:
-            rep.write("(heuristic — verify each; some tools report false positives)\n\n")
-            for tool, line in highlights:
-                rep.write(f"  [{tool}] {line}\n")
-        else:
-            rep.write("  No obvious hits detected by the heuristic. Read full output below.\n")
-        rep.write("\n")
-
-        subdirs = sorted(p for p in target.iterdir() if p.is_dir())
-        if subdirs:
-            rep.write("ADDITIONAL OUTPUT (separate folders)\n")
-            rep.write("-" * width + "\n")
-            for sub in subdirs:
-                rep.write(f"  {sub.name}/\n")
-            rep.write("\n")
-
-        rep.write("FULL OUTPUT (cleaned)\n")
-        rep.write("-" * width + "\n")
-        for tool, body in cleaned.items():
-            rep.write("\n" + "-" * width + "\n")
-            rep.write(f"  >> {tool.upper()}\n")
-            rep.write("-" * width + "\n\n")
-            rep.write(body + "\n" if body else "  (no meaningful output)\n")
+        rep.write("  Only important findings, merged from all tools.\n")
+        rep.write("=" * width + "\n")
+        for line in _render_plain(rows):
+            rep.write(line + "\n")
 
     print(c(C.GREEN, "report.txt created: ") + c(C.CYAN, str(report_path)))
-    print(f"  {len(logs)} logs merged, {len(highlights)} highlight line(s)")
+    _render_term(email, rows)
     return report_path
 
 
@@ -604,7 +766,7 @@ def build_parser():
     p_scan.add_argument("-t", "--timeout", type=int, default=0,
                         help="per-tool timeout in seconds (0 = none)")
     p_scan.add_argument("-r", "--report", action="store_true",
-                        help="build report.txt when the scan finishes")
+                        help="(deprecated: the report is always built now)")
 
     sub.add_parser("check", help="show which tools are installed")
     sub.add_parser("install", help="install missing tools via pipx")
@@ -640,7 +802,8 @@ def main():
             parser.error("pass at least one of -e (email), -u (username), -d (domain)")
         banner()
         outdir = cmd_scan(args)
-        if args.report and outdir is not None:
+        # always build + print the consolidated report when there is output
+        if outdir is not None and any(outdir.glob("*.log")):
             print()
             cmd_report(outdir)
     else:
