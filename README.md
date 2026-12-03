@@ -9,17 +9,6 @@ domain), from different angles, and merges everything into one clean report.
 It does not reinvent any tool — it coordinates the ones you already trust and
 removes the busywork of running each by hand and reading seven separate outputs.
 
-```
-       ⢀⣀                                                           ⢀⣀
-        ⠉⠙⠲⢦⣄⣀                                            ⢀⣀⣤⠶⠚⠉⠁
-     ⣀⣀⣀      ⠉⠙⠒⠶⣤⣄⣉⠛⠿⢶⣦⣄⣀      ⣀⣠⣤⣤⣶⣶⣶⣦⣤⣤⣀⡀      ⢀⣀⣤⣶⠾⠟⢋⣁⣤⡴⠖⠚⠉⠁    ⢀⣀⣀⡀
-      ⠈⠉⠙⠓⠒⠲⠶⠤⣤⣤⣤⣈⣉⣛⡷⢶⣬⣝⣻⢿⣶⣤⠄ ⣠⣶⠟⠋⠉⢡⡴⠞⠛⠛⠶⣤⠉⠛⢷⣦⡀ ⢤⣴⣾⢿⣛⣭⣴⠶⣟⣋⣉⣠⣤⣤⡤⠴⠶⠒⠛⠉⠉⠉
- ⣀⣀⣀⣀⣀⣀⣀⣀⣤⣤⣤⣤⣤⣤⣭⣽⣿⣿⣿⣿⣿⡇ ⣰⡟⠁  ⢠⡟ ⢀⣤⣄ ⠘⣧   ⠙⣷⡀ ⣿⣿⣿⣿⣿⣿⣭⣥⣤⣤⣤⣤⣄⣀⣀⣀⣀
-            ⢀⣀⣠⣤⣤⣶⠶⢶⣿⣿⣿⣿⠆ ⢻⣇   ⠸⣇ ⠘⠿⠟ ⢀⡿   ⢀⣿⠃ ⢾⣿⣿⣿⣿⣷⠶⢶⣦⣤⣤⣀⣀⣀
-  ⣀⡠⠤⠶⠒⠛⠋⠉⣀⣤⡴⠶⢟⣻⣽⣿⠟⠋    ⠻⣷⣄⡀ ⠹⢦⣄⣀⣤⠾  ⣀⣴⡿⠃    ⠈⠛⢿⣿⣽⣛⠷⠶⣤⣄⡈⠉⠛⠓⠲⠦⠤⠤⣀⣀⡀
-       (full pink/purple winged eye renders in your terminal when you run it)
-```
-
 > ⚠️ **Use only on addresses, usernames and domains you own or are explicitly
 > authorized to test.** VESTIGE is for auditing your own exposure, authorized
 > assessments, and education. You are responsible for how you use it.
