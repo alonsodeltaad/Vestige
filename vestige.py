@@ -738,6 +738,27 @@ def cmd_report(target):
     return report_path
 
 
+def cmd_demo():
+    """Print a sample consolidated report with placeholder data (no tools run)."""
+    email = "you@example.com"
+    rows = [
+        ("head", "IDENTITY"),
+        ("kv", "Email provider", "example.com (Demo Mail)", "c"),
+        ("kv", "Google account", "demo_user", "c"),
+        ("head", "CONFIRMED ACCOUNTS (4)"),
+        ("line", "github.com, Patreon, reddit.com, spotify.com", "g"),
+        ("head", "POSSIBLE / LOW CONFIDENCE (6)"),
+        ("line", "Adobe, Canva, Duolingo, Pinterest, SpaceHey, Wix", "y"),
+        ("head", "EXPOSURE"),
+        ("kv", "Exposure score", "42/100  (MEDIUM)", "y"),
+        ("kv", "Breaches", "1  ·  pastes 0  ·  stealer logs 0", "r"),
+        ("kv", "h8mail", "Not Compromised", "g"),
+        ("head", "NOTES"),
+        ("line", "demo output — sample data, no tools were run.", "d"),
+    ]
+    _render_term(email, rows)
+
+
 def latest_run_dir():
     runs = sorted(
         list(Path(".").glob(f"{RUN_PREFIX}*")) + list(Path(".").glob("footprint_*")),
@@ -770,6 +791,7 @@ def build_parser():
 
     sub.add_parser("check", help="show which tools are installed")
     sub.add_parser("install", help="install missing tools via pipx")
+    sub.add_parser("demo", help="show a sample report (placeholder data, no tools run)")
 
     p_report = sub.add_parser("report", help="merge a run's logs into report.txt")
     p_report.add_argument("dir", nargs="?", help="run folder (default: latest)")
@@ -792,6 +814,9 @@ def main():
     elif args.command == "install":
         banner()
         cmd_install()
+    elif args.command == "demo":
+        banner()
+        cmd_demo()
     elif args.command == "report":
         target = Path(args.dir) if args.dir else latest_run_dir()
         if target is None:
